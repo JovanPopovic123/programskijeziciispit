@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Games - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Games</h1>
+                    <div>
+                        <a th:href="@{/games/add}" class="btn btn-primary" sec:authorize="hasRole('ADMIN')">
+                            <i class="fas fa-plus me-1"></i> Add Game
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Filters</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/games}" method="get" class="row g-3">
+                            <div class="col-md-3">
+                                <label for="genre" class="form-label">Genre</label>
+                                <select class="form-select" id="genre" name="genreId">
+                                    <option value="">All Genres</option>
+                                    <option th:each="genre : ${genres}" 
+                                            th:value="${genre.id}" 
+                                            th:text="${genre.name}"
+                                            th:selected="${param.genreId != null && param.genreId[0] == genre.id.toString()}">
+                                        Genre Name
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="developer" class="form-label">Developer</label>
+                                <select class="form-select" id="developer" name="developerId">
+                                    <option value="">All Developers</option>
+                                    <option th:each="developer : ${developers}" 
+                                            th:value="${developer.id}" 
+                                            th:text="${developer.name}"
+                                            th:selected="${param.developerId != null && param.developerId[0] == developer.id.toString()}">
+                                        Developer Name
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="platform" class="form-label">Platform</label>
+                                <select class="form-select" id="platform" name="platformId">
+                                    <option value="">All Platforms</option>
+                                    <option th:each="platform : ${platforms}" 
+                                            th:value="${platform.id}" 
+                                            th:text="${platform.name}"
+                                            th:selected="${param.platformId != null && param.platformId[0] == platform.id.toString()}">
+                                        Platform Name
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Games List -->
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                    <div class="col" th:each="game : ${games}">
+                        <div class="card h-100 shadow-sm">
+                            <img th:if="${game.imageUrl}" th:src="${game.imageUrl}" class="card-img-top" alt="Game Cover">
+                            <img th:unless="${game.imageUrl}" src="https://via.placeholder.com/300x200?text=No+Image" class="card-img-top" alt="No Image">
+                            <div class="card-body">
+                                <h5 class="card-title" th:text="${game.title}">Game Title</h5>
+                                <p class="card-text text-muted">
+                                    <span th:text="${game.developer.name}">Developer</span> | 
+                                    <span th:text="${game.platform.name}">Platform</span>
+                                </p>
+                                <p class="card-text" th:text="${#strings.abbreviate(game.description, 100)}">Description</p>
+                                
+                                <!-- Rating -->
+                                <div class="mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-2">
+                                            <span th:if="${game.averageRating != null}" th:text="${#numbers.formatDecimal(game.averageRating, 1, 1)}">4.5</span>
+                                            <span th:unless="${game.averageRating != null}">N/A</span>
+                                        </div>
+                                        <div class="star-rating">
+                                            <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                               th:class="${game.averageRating != null && i <= game.averageRating} ? 'fas fa-star text-warning' : 
+                                                         (${game.averageRating != null && i <= game.averageRating + 0.5} ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-warning')"></i>
+                                        </div>
+                                        <div class="ms-2 text-muted small" th:text="${game.reviews != null ? game.reviews.size() : 0} + ' reviews'">
+                                            10 reviews
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="btn-group">
+                                        <a th:href="@{/games/view/{id}(id=${game.id})}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                        <a th:href="@{/games/edit/{id}(id=${game.id})}" class="btn btn-sm btn-outline-secondary" sec:authorize="hasRole('ADMIN')">Edit</a>
+                                    </div>
+                                    <small class="text-muted" th:text="${#temporals.format(game.releaseDate, 'yyyy')}">2023</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Placeholder if no games -->
+                    <div class="col-12" th:if="${#lists.isEmpty(games)}">
+                        <div class="alert alert-info">
+                            No games found matching your criteria.
+                            <a th:href="@{/games/add}" sec:authorize="hasRole('ADMIN')">Add a game</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${totalPages > 1}" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                            <a class="page-link" th:href="@{/games(page=${currentPage - 1}, genreId=${param.genreId}, developerId=${param.developerId}, platformId=${param.platformId})}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${currentPage == i} ? 'active'">
+                            <a class="page-link" th:href="@{/games(page=${i}, genreId=${param.genreId}, developerId=${param.developerId}, platformId=${param.platformId})}" th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                            <a class="page-link" th:href="@{/games(page=${currentPage + 1}, genreId=${param.genreId}, developerId=${param.developerId}, platformId=${param.platformId})}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

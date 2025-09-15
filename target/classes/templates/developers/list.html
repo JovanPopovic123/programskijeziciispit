@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Developers - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Developers</h1>
+                    <div>
+                        <a th:href="@{/developers/add}" class="btn btn-primary" sec:authorize="hasRole('ADMIN')">
+                            <i class="fas fa-plus me-1"></i> Add Developer
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Search Form -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/developers/search}" method="get" class="row g-3">
+                            <div class="col-md-10">
+                                <input type="text" class="form-control" name="query" placeholder="Search developers..." th:value="${query}">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100">Search</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Developers List -->
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                    <div class="col" th:each="developer : ${developers}">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title" th:text="${developer.name}">Developer Name</h5>
+                                <p class="card-text" th:if="${developer.description}" th:text="${#strings.abbreviate(developer.description, 100)}">Description</p>
+                                <p class="card-text" th:unless="${developer.description}">No description available.</p>
+                                
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        <span th:text="${developer.games != null ? developer.games.size() : 0}">0</span> games
+                                    </small>
+                                </p>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="btn-group">
+                                        <a th:href="@{/developers/view/{id}(id=${developer.id})}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                        <a th:href="@{/developers/edit/{id}(id=${developer.id})}" class="btn btn-sm btn-outline-secondary" sec:authorize="hasRole('ADMIN')">Edit</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Placeholder if no developers -->
+                    <div class="col-12" th:if="${#lists.isEmpty(developers)}">
+                        <div class="alert alert-info">
+                            No developers found.
+                            <a th:href="@{/developers/add}" sec:authorize="hasRole('ADMIN')">Add a developer</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${totalPages > 1}" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                            <a class="page-link" th:href="@{/developers(page=${currentPage - 1})}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${currentPage == i} ? 'active'">
+                            <a class="page-link" th:href="@{/developers(page=${i})}" th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                            <a class="page-link" th:href="@{/developers(page=${currentPage + 1})}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

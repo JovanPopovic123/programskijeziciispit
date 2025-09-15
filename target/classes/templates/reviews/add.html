@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Add Review - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card shadow">
+                            <div class="card-header bg-primary text-white">
+                                <h2 class="mb-0">Add Review for <span th:text="${game.title}">Game Title</span></h2>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <img th:if="${game.imageUrl}" th:src="${game.imageUrl}" alt="Game Cover" class="img-thumbnail" style="width: 100px;">
+                                            <img th:unless="${game.imageUrl}" src="https://via.placeholder.com/100x150?text=No+Image" alt="No Image" class="img-thumbnail" style="width: 100px;">
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="mb-1" th:text="${game.title}">Game Title</h5>
+                                            <p class="mb-1">
+                                                <span th:text="${game.developer.name}">Developer</span> | 
+                                                <span th:text="${game.platform.name}">Platform</span>
+                                            </p>
+                                            <p class="text-muted mb-0" th:text="${#temporals.format(game.releaseDate, 'yyyy')}">2023</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <form th:action="@{/reviews/add}" th:object="${review}" method="post" class="needs-validation" novalidate>
+                                    <input type="hidden" th:field="*{game}" th:value="${game.id}">
+                                    
+                                    <!-- Rating -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Rating <span class="text-danger">*</span></label>
+                                        <div class="star-rating-input">
+                                            <div class="d-flex">
+                                                <div class="form-check form-check-inline" th:each="i : ${#numbers.sequence(1, 5)}">
+                                                    <input class="form-check-input" type="radio" th:field="*{rating}" th:value="${i}" th:id="${'rating-' + i}" required>
+                                                    <label class="form-check-label" th:for="${'rating-' + i}">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <span class="visually-hidden" th:text="${i}">1</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="invalid-feedback" th:if="${#fields.hasErrors('rating')}" th:errors="*{rating}">
+                                                Please select a rating.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Title -->
+                                    <div class="mb-3">
+                                        <label for="title" class="form-label">Review Title</label>
+                                        <input type="text" class="form-control" id="title" th:field="*{title}">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">
+                                            Please provide a valid title.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Content -->
+                                    <div class="mb-3">
+                                        <label for="content" class="form-label">Review Content <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" id="content" th:field="*{content}" rows="5" required></textarea>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('content')}" th:errors="*{content}">
+                                            Please provide review content.
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                                        <a th:href="@{/games/view/{id}(id=${game.id})}" class="btn btn-secondary me-md-2">Cancel</a>
+                                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+    
+    <!-- Custom JavaScript for form validation -->
+    <th:block th:fragment="customJs">
+        <script>
+            // Example starter JavaScript for disabling form submissions if there are invalid fields
+            (function () {
+                'use strict'
+
+                // Fetch all the forms we want to apply custom Bootstrap validation styles to
+                var forms = document.querySelectorAll('.needs-validation')
+
+                // Loop over them and prevent submission
+                Array.prototype.slice.call(forms)
+                    .forEach(function (form) {
+                        form.addEventListener('submit', function (event) {
+                            if (!form.checkValidity()) {
+                                event.preventDefault()
+                                event.stopPropagation()
+                            }
+
+                            form.classList.add('was-validated')
+                        }, false)
+                    })
+            })()
+        </script>
+    </th:block>
+</body>
+</html>

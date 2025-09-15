@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Reports - Admin Dashboard</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Manage Reports</h1>
+                    <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+                    </a>
+                </div>
+                
+                <!-- Filter and Sort -->
+                <div class="card shadow mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/admin/reports}" method="get" class="row g-3">
+                            <div class="col-md-3">
+                                <label for="status" class="form-label">Status</label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="">All Statuses</option>
+                                    <option value="pending" th:selected="${param.status != null && param.status[0] == 'pending'}">Pending</option>
+                                    <option value="investigating" th:selected="${param.status != null && param.status[0] == 'investigating'}">Investigating</option>
+                                    <option value="resolved" th:selected="${param.status != null && param.status[0] == 'resolved'}">Resolved</option>
+                                    <option value="dismissed" th:selected="${param.status != null && param.status[0] == 'dismissed'}">Dismissed</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="type" class="form-label">Report Type</label>
+                                <select class="form-select" id="type" name="type">
+                                    <option value="">All Types</option>
+                                    <option value="review" th:selected="${param.type != null && param.type[0] == 'review'}">Review</option>
+                                    <option value="user" th:selected="${param.type != null && param.type[0] == 'user'}">User</option>
+                                    <option value="game" th:selected="${param.type != null && param.type[0] == 'game'}">Game</option>
+                                    <option value="comment" th:selected="${param.type != null && param.type[0] == 'comment'}">Comment</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="reason" class="form-label">Reason</label>
+                                <select class="form-select" id="reason" name="reason">
+                                    <option value="">All Reasons</option>
+                                    <option value="inappropriate" th:selected="${param.reason != null && param.reason[0] == 'inappropriate'}">Inappropriate content</option>
+                                    <option value="spam" th:selected="${param.reason != null && param.reason[0] == 'spam'}">Spam</option>
+                                    <option value="offensive" th:selected="${param.reason != null && param.reason[0] == 'offensive'}">Offensive language</option>
+                                    <option value="spoiler" th:selected="${param.reason != null && param.reason[0] == 'spoiler'}">Contains spoilers</option>
+                                    <option value="other" th:selected="${param.reason != null && param.reason[0] == 'other'}">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="sort" class="form-label">Sort By</label>
+                                <select class="form-select" id="sort" name="sort">
+                                    <option value="date_desc" th:selected="${param.sort == null || param.sort[0] == 'date_desc'}">Newest First</option>
+                                    <option value="date_asc" th:selected="${param.sort != null && param.sort[0] == 'date_asc'}">Oldest First</option>
+                                    <option value="priority_desc" th:selected="${param.sort != null && param.sort[0] == 'priority_desc'}">Highest Priority</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-filter me-1"></i> Apply Filters
+                                    </button>
+                                    <a th:href="@{/admin/reports}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-times me-1"></i> Clear Filters
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Reports Stats -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Pending</h5>
+                                <p class="display-4 mb-0" th:text="${pendingCount}">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-dark">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Investigating</h5>
+                                <p class="display-4 mb-0" th:text="${investigatingCount}">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Resolved</h5>
+                                <p class="display-4 mb-0" th:text="${resolvedCount}">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-secondary text-white">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Dismissed</h5>
+                                <p class="display-4 mb-0" th:text="${dismissedCount}">0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Reports Table -->
+                <div class="card shadow">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Reports</h5>
+                        <span class="badge bg-primary" th:text="${reports.totalElements + ' reports'}">0 reports</span>
+                    </div>
+                    <div class="card-body">
+                        <!-- No Reports -->
+                        <div class="text-center py-5" th:if="${reports.empty}">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h5>No reports found</h5>
+                            <p class="text-muted">There are no reports matching your filter criteria</p>
+                        </div>
+                        
+                        <!-- Reports Table -->
+                        <div class="table-responsive" th:if="${!reports.empty}">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Type</th>
+                                        <th>Reported Item</th>
+                                        <th>Reason</th>
+                                        <th>Reporter</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="report : ${reports}">
+                                        <td th:text="${report.id}">1</td>
+                                        <td>
+                                            <span class="badge" th:classappend="${
+                                                report.type == 'review' ? 'bg-info' : 
+                                                report.type == 'user' ? 'bg-warning' : 
+                                                report.type == 'game' ? 'bg-primary' : 
+                                                'bg-secondary'
+                                            }" th:text="${report.type}">review</span>
+                                        </td>
+                                        <td>
+                                            <a th:if="${report.type == 'review'}" th:href="@{/reviews/view/{id}(id=${report.targetId})}" 
+                                               th:text="${'Review #' + report.targetId}" class="text-decoration-none">Review #1</a>
+                                            <a th:if="${report.type == 'user'}" th:href="@{/admin/users/{id}(id=${report.targetId})}" 
+                                               th:text="${report.targetName}" class="text-decoration-none">Username</a>
+                                            <a th:if="${report.type == 'game'}" th:href="@{/games/view/{id}(id=${report.targetId})}" 
+                                               th:text="${report.targetName}" class="text-decoration-none">Game Title</a>
+                                            <a th:if="${report.type == 'comment'}" th:href="@{/comments/{id}(id=${report.targetId})}" 
+                                               th:text="${'Comment #' + report.targetId}" class="text-decoration-none">Comment #1</a>
+                                        </td>
+                                        <td>
+                                            <span class="badge" th:classappend="${
+                                                report.reason == 'inappropriate' ? 'bg-danger' : 
+                                                report.reason == 'spam' ? 'bg-warning text-dark' : 
+                                                report.reason == 'offensive' ? 'bg-dark' : 
+                                                report.reason == 'spoiler' ? 'bg-info text-dark' : 
+                                                'bg-secondary'
+                                            }" th:text="${report.reason}">inappropriate</span>
+                                        </td>
+                                        <td>
+                                            <a th:href="@{/admin/users/{id}(id=${report.reporterId})}" 
+                                               th:text="${report.reporterName}" class="text-decoration-none">Username</a>
+                                        </td>
+                                        <td th:text="${#temporals.format(report.createdAt, 'yyyy-MM-dd HH:mm')}">2023-01-01 12:00</td>
+                                        <td>
+                                            <span class="badge" th:classappend="${
+                                                report.status == 'pending' ? 'bg-danger' : 
+                                                report.status == 'investigating' ? 'bg-warning text-dark' : 
+                                                report.status == 'resolved' ? 'bg-success' : 
+                                                'bg-secondary'
+                                            }" th:text="${report.status}">pending</span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                        data-bs-toggle="modal" th:data-bs-target="${'#viewReportModal-' + report.id}">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                        data-bs-toggle="modal" th:data-bs-target="${'#updateStatusModal-' + report.id}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <a th:href="@{/admin/reports/{id}/delete(id=${report.id})}" 
+                                                   class="btn btn-sm btn-outline-danger"
+                                                   onclick="return confirm('Are you sure you want to delete this report?');">
+                                                    <i class="fas fa-trash"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div th:if="${reports.totalPages > 1}" class="d-flex justify-content-center mt-4">
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination">
+                                    <li class="page-item" th:classappend="${reports.first ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/admin/reports(page=0, size=${reports.size}, status=${param.status}, type=${param.type}, reason=${param.reason}, sort=${param.sort})}" aria-label="First">
+                                            <span aria-hidden="true">&laquo;&laquo;</span>
+                                        </a>
+                                    </li>
+                                    <li class="page-item" th:classappend="${reports.first ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/admin/reports(page=${reports.number - 1}, size=${reports.size}, status=${param.status}, type=${param.type}, reason=${param.reason}, sort=${param.sort})}" aria-label="Previous">
+                                            <span aria-hidden="true">&laquo;</span>
+                                        </a>
+                                    </li>
+                                    <li class="page-item" th:each="i : ${#numbers.sequence(0, reports.totalPages - 1)}" 
+                                        th:if="${i >= reports.number - 2 && i <= reports.number + 2}"
+                                        th:classappend="${i == reports.number ? 'active' : ''}">
+                                        <a class="page-link" th:href="@{/admin/reports(page=${i}, size=${reports.size}, status=${param.status}, type=${param.type}, reason=${param.reason}, sort=${param.sort})}" th:text="${i + 1}">1</a>
+                                    </li>
+                                    <li class="page-item" th:classappend="${reports.last ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/admin/reports(page=${reports.number + 1}, size=${reports.size}, status=${param.status}, type=${param.type}, reason=${param.reason}, sort=${param.sort})}" aria-label="Next">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                    <li class="page-item" th:classappend="${reports.last ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/admin/reports(page=${reports.totalPages - 1}, size=${reports.size}, status=${param.status}, type=${param.type}, reason=${param.reason}, sort=${param.sort})}" aria-label="Last">
+                                            <span aria-hidden="true">&raquo;&raquo;</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- View Report Modals -->
+                <div th:each="report : ${reports}" th:id="${'viewReportModal-' + report.id}" class="modal fade" tabindex="-1" aria-labelledby="${'viewReportModalLabel-' + report.id}" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" th:id="${'viewReportModalLabel-' + report.id}">Report Details</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <h6>Report Information</h6>
+                                        <ul class="list-group">
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>ID:</span>
+                                                <span th:text="${report.id}">1</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Type:</span>
+                                                <span class="badge" th:classappend="${
+                                                    report.type == 'review' ? 'bg-info' : 
+                                                    report.type == 'user' ? 'bg-warning' : 
+                                                    report.type == 'game' ? 'bg-primary' : 
+                                                    'bg-secondary'
+                                                }" th:text="${report.type}">review</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Reason:</span>
+                                                <span class="badge" th:classappend="${
+                                                    report.reason == 'inappropriate' ? 'bg-danger' : 
+                                                    report.reason == 'spam' ? 'bg-warning text-dark' : 
+                                                    report.reason == 'offensive' ? 'bg-dark' : 
+                                                    report.reason == 'spoiler' ? 'bg-info text-dark' : 
+                                                    'bg-secondary'
+                                                }" th:text="${report.reason}">inappropriate</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Status:</span>
+                                                <span class="badge" th:classappend="${
+                                                    report.status == 'pending' ? 'bg-danger' : 
+                                                    report.status == 'investigating' ? 'bg-warning text-dark' : 
+                                                    report.status == 'resolved' ? 'bg-success' : 
+                                                    'bg-secondary'
+                                                }" th:text="${report.status}">pending</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Date:</span>
+                                                <span th:text="${#temporals.format(report.createdAt, 'yyyy-MM-dd HH:mm')}">2023-01-01 12:00</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Reporter Information</h6>
+                                        <ul class="list-group">
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Username:</span>
+                                                <a th:href="@{/admin/users/{id}(id=${report.reporterId})}" 
+                                                   th:text="${report.reporterName}" class="text-decoration-none">Username</a>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Email:</span>
+                                                <span th:text="${report.reporterEmail}">user@example.com</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Reports Submitted:</span>
+                                                <span th:text="${report.reporterReportCount}">5</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span>Account Status:</span>
+                                                <span class="badge" th:classappend="${report.reporterEnabled ? 'bg-success' : 'bg-danger'}" 
+                                                      th:text="${report.reporterEnabled ? 'Active' : 'Disabled'}">Active</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <h6>Report Details</h6>
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <p th:text="${report.details}">Report details here...</p>
+                                    </div>
+                                </div>
+                                
+                                <h6>Reported Content</h6>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <p th:text="${report.reportedContent}">Reported content here...</p>
+                                    </div>
+                                </div>
+                                
+                                <h6 class="mt-3">Admin Notes</h6>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <p th:if="${report.adminNotes}" th:text="${report.adminNotes}">Admin notes here...</p>
+                                        <p th:unless="${report.adminNotes}" class="text-muted">No admin notes yet</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" 
+                                        th:data-bs-target="${'#updateStatusModal-' + report.id}"
+                                        data-bs-dismiss="modal">Update Status</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Update Status Modals -->
+                <div th:each="report : ${reports}" th:id="${'updateStatusModal-' + report.id}" class="modal fade" tabindex="-1" aria-labelledby="${'updateStatusModalLabel-' + report.id}" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form th:action="@{/admin/reports/{id}/update(id=${report.id})}" method="post">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" th:id="${'updateStatusModalLabel-' + report.id}">Update Report Status</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="status" class="form-label">Status</label>
+                                        <select class="form-select" id="status" name="status" required>
+                                            <option value="pending" th:selected="${report.status == 'pending'}">Pending</option>
+                                            <option value="investigating" th:selected="${report.status == 'investigating'}">Investigating</option>
+                                            <option value="resolved" th:selected="${report.status == 'resolved'}">Resolved</option>
+                                            <option value="dismissed" th:selected="${report.status == 'dismissed'}">Dismissed</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="adminNotes" class="form-label">Admin Notes</label>
+                                        <textarea class="form-control" id="adminNotes" name="adminNotes" rows="4" th:text="${report.adminNotes}"></textarea>
+                                    </div>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifyReporter" name="notifyReporter">
+                                        <label class="form-check-label" for="notifyReporter">
+                                            Notify reporter about status change
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-3" th:if="${report.type == 'review' || report.type == 'comment'}">
+                                        <input class="form-check-input" type="checkbox" id="removeContent" name="removeContent">
+                                        <label class="form-check-label" for="removeContent">
+                                            Remove reported content
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-3" th:if="${report.type == 'user'}">
+                                        <input class="form-check-input" type="checkbox" id="disableUser" name="disableUser">
+                                        <label class="form-check-label" for="disableUser">
+                                            Disable reported user account
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

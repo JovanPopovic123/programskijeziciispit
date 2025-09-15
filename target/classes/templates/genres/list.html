@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Genres - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Genres</h1>
+                    <div>
+                        <a th:href="@{/genres/add}" class="btn btn-primary" sec:authorize="hasRole('ADMIN')">
+                            <i class="fas fa-plus me-1"></i> Add Genre
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Search Form -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/genres/search}" method="get" class="row g-3">
+                            <div class="col-md-10">
+                                <input type="text" class="form-control" name="query" placeholder="Search genres..." th:value="${query}">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100">Search</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Genres List -->
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                    <div class="col" th:each="genre : ${genres}">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title" th:text="${genre.name}">Genre Name</h5>
+                                <p class="card-text" th:if="${genre.description}" th:text="${#strings.abbreviate(genre.description, 100)}">Description</p>
+                                <p class="card-text" th:unless="${genre.description}">No description available.</p>
+                                
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        <span th:text="${genre.games != null ? genre.games.size() : 0}">0</span> games
+                                    </small>
+                                </p>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="btn-group">
+                                        <a th:href="@{/genres/view/{id}(id=${genre.id})}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                        <a th:href="@{/genres/edit/{id}(id=${genre.id})}" class="btn btn-sm btn-outline-secondary" sec:authorize="hasRole('ADMIN')">Edit</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Placeholder if no genres -->
+                    <div class="col-12" th:if="${#lists.isEmpty(genres)}">
+                        <div class="alert alert-info">
+                            No genres found.
+                            <a th:href="@{/genres/add}" sec:authorize="hasRole('ADMIN')">Add a genre</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${totalPages > 1}" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                            <a class="page-link" th:href="@{/genres(page=${currentPage - 1})}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${currentPage == i} ? 'active'">
+                            <a class="page-link" th:href="@{/genres(page=${i})}" th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                            <a class="page-link" th:href="@{/genres(page=${currentPage + 1})}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

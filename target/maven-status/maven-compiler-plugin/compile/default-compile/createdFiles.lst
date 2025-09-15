@@ -1,0 +1,13 @@
+com\example\gamecatalog\repository\RoleRepository.class
+com\example\gamecatalog\entity\Developer.class
+com\example\gamecatalog\entity\User.class
+com\example\gamecatalog\repository\GenreRepository.class
+com\example\gamecatalog\config\DataSeeder.class
+com\example\gamecatalog\repository\DeveloperRepository.class
+com\example\gamecatalog\repository\UserRepository.class
+com\example\gamecatalog\repository\PlatformRepository.class
+com\example\gamecatalog\entity\Role.class
+com\example\gamecatalog\entity\Genre.class
+com\example\gamecatalog\entity\Platform.class
+com\example\gamecatalog\entity\Game.class
+com\example\gamecatalog\repository\GameRepository.class

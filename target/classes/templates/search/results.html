@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Search Results - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <h1 class="mb-4">Search Results</h1>
+                
+                <!-- Search Form -->
+                <div class="card shadow mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/search}" method="get" class="row g-3">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="query" name="query" th:value="${query}" 
+                                           placeholder="Search games, developers, platforms..." required>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-search me-1"></i> Search
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select" id="type" name="type">
+                                    <option value="all" th:selected="${type == 'all'}">All Categories</option>
+                                    <option value="games" th:selected="${type == 'games'}">Games</option>
+                                    <option value="developers" th:selected="${type == 'developers'}">Developers</option>
+                                    <option value="platforms" th:selected="${type == 'platforms'}">Platforms</option>
+                                    <option value="genres" th:selected="${type == 'genres'}">Genres</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select" id="sort" name="sort">
+                                    <option value="relevance" th:selected="${sort == 'relevance'}">Sort by Relevance</option>
+                                    <option value="name_asc" th:selected="${sort == 'name_asc'}">Name (A-Z)</option>
+                                    <option value="name_desc" th:selected="${sort == 'name_desc'}">Name (Z-A)</option>
+                                    <option value="date_desc" th:selected="${sort == 'date_desc'}">Newest First</option>
+                                    <option value="date_asc" th:selected="${sort == 'date_asc'}">Oldest First</option>
+                                    <option value="rating_desc" th:selected="${sort == 'rating_desc'}">Highest Rated</option>
+                                </select>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Search Stats -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <p class="mb-0">
+                        <span th:text="${totalResults}">0</span> results found for 
+                        "<span th:text="${query}" class="fw-bold">search query</span>"
+                    </p>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-secondary active">
+                            <i class="fas fa-th-large"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- No Results -->
+                <div th:if="${#lists.isEmpty(results)}" class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h3>No results found</h3>
+                    <p class="text-muted">Try different keywords or browse our catalog</p>
+                    <div class="mt-4">
+                        <a th:href="@{/games}" class="btn btn-primary me-2">Browse Games</a>
+                        <a th:href="@{/}" class="btn btn-outline-secondary">Go to Home</a>
+                    </div>
+                </div>
+                
+                <!-- Results -->
+                <div th:if="${!#lists.isEmpty(results)}" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                    <!-- Game Results -->
+                    <div th:each="result : ${results}" th:if="${result.type == 'game'}" class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="position-relative">
+                                <img th:if="${result.imageUrl}" th:src="${result.imageUrl}" class="card-img-top" alt="Game Cover" style="height: 200px; object-fit: cover;">
+                                <img th:unless="${result.imageUrl}" src="https://via.placeholder.com/300x200?text=No+Image" class="card-img-top" alt="No Image" style="height: 200px; object-fit: cover;">
+                                <span class="position-absolute top-0 start-0 badge bg-primary m-2">Game</span>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a th:href="@{/games/view/{id}(id=${result.id})}" class="text-decoration-none" th:text="${result.title}">Game Title</a>
+                                </h5>
+                                <p class="card-text text-muted">
+                                    <span th:text="${result.developer}">Developer</span> | 
+                                    <span th:text="${result.platform}">Platform</span> | 
+                                    <span th:text="${#temporals.format(result.releaseDate, 'yyyy')}">2023</span>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="star-rating small">
+                                        <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                           th:class="${i <= result.rating} ? 'fas fa-star text-warning' : 'far fa-star text-warning'"></i>
+                                        <span class="ms-1" th:text="${result.rating != null ? result.rating : 'N/A'}">4.5</span>
+                                    </div>
+                                    <span class="badge bg-secondary" th:text="${result.reviewCount + ' reviews'}">10 reviews</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Developer Results -->
+                    <div th:each="result : ${results}" th:if="${result.type == 'developer'}" class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="position-relative">
+                                <img th:if="${result.imageUrl}" th:src="${result.imageUrl}" class="card-img-top" alt="Developer Logo" style="height: 200px; object-fit: cover;">
+                                <img th:unless="${result.imageUrl}" src="https://via.placeholder.com/300x200?text=No+Logo" class="card-img-top" alt="No Logo" style="height: 200px; object-fit: cover;">
+                                <span class="position-absolute top-0 start-0 badge bg-success m-2">Developer</span>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a th:href="@{/developers/view/{id}(id=${result.id})}" class="text-decoration-none" th:text="${result.name}">Developer Name</a>
+                                </h5>
+                                <p class="card-text text-muted" th:if="${result.foundedYear}">
+                                    Founded: <span th:text="${result.foundedYear}">2000</span>
+                                </p>
+                                <p class="card-text" th:text="${#strings.abbreviate(result.description, 100)}">Developer description...</p>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <small class="text-muted" th:text="${result.gameCount + ' games'}">10 games</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Platform Results -->
+                    <div th:each="result : ${results}" th:if="${result.type == 'platform'}" class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="position-relative">
+                                <img th:if="${result.imageUrl}" th:src="${result.imageUrl}" class="card-img-top" alt="Platform Image" style="height: 200px; object-fit: cover;">
+                                <img th:unless="${result.imageUrl}" src="https://via.placeholder.com/300x200?text=No+Image" class="card-img-top" alt="No Image" style="height: 200px; object-fit: cover;">
+                                <span class="position-absolute top-0 start-0 badge bg-info m-2">Platform</span>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a th:href="@{/platforms/view/{id}(id=${result.id})}" class="text-decoration-none" th:text="${result.name}">Platform Name</a>
+                                </h5>
+                                <p class="card-text text-muted" th:if="${result.releaseYear}">
+                                    Released: <span th:text="${result.releaseYear}">2000</span>
+                                </p>
+                                <p class="card-text" th:text="${#strings.abbreviate(result.description, 100)}">Platform description...</p>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <small class="text-muted" th:text="${result.gameCount + ' games'}">10 games</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Genre Results -->
+                    <div th:each="result : ${results}" th:if="${result.type == 'genre'}" class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="position-relative">
+                                <img th:if="${result.imageUrl}" th:src="${result.imageUrl}" class="card-img-top" alt="Genre Image" style="height: 200px; object-fit: cover;">
+                                <img th:unless="${result.imageUrl}" src="https://via.placeholder.com/300x200?text=No+Image" class="card-img-top" alt="No Image" style="height: 200px; object-fit: cover;">
+                                <span class="position-absolute top-0 start-0 badge bg-warning text-dark m-2">Genre</span>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a th:href="@{/genres/view/{id}(id=${result.id})}" class="text-decoration-none" th:text="${result.name}">Genre Name</a>
+                                </h5>
+                                <p class="card-text" th:text="${#strings.abbreviate(result.description, 100)}">Genre description...</p>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <small class="text-muted" th:text="${result.gameCount + ' games'}">10 games</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pagination -->
+                <div th:if="${totalPages > 1}" class="d-flex justify-content-center mt-4">
+                    <nav aria-label="Search results pages">
+                        <ul class="pagination">
+                            <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/search(query=${query}, type=${type}, sort=${sort}, page=0)}" aria-label="First">
+                                    <span aria-hidden="true">&laquo;&laquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/search(query=${query}, type=${type}, sort=${sort}, page=${currentPage - 1})}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" 
+                                th:if="${i >= currentPage - 2 && i <= currentPage + 2}"
+                                th:classappend="${i == currentPage ? 'active' : ''}">
+                                <a class="page-link" th:href="@{/search(query=${query}, type=${type}, sort=${sort}, page=${i})}" th:text="${i + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/search(query=${query}, type=${type}, sort=${sort}, page=${currentPage + 1})}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/search(query=${query}, type=${type}, sort=${sort}, page=${totalPages - 1})}" aria-label="Last">
+                                    <span aria-hidden="true">&raquo;&raquo;</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

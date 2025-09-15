@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Platform - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card shadow">
+                            <div class="card-header bg-primary text-white">
+                                <h2 class="mb-0">Edit Platform</h2>
+                            </div>
+                            <div class="card-body">
+                                <form th:action="@{/platforms/edit/{id}(id=${platform.id})}" th:object="${platform}" method="post" class="needs-validation" novalidate>
+                                    <input type="hidden" th:field="*{id}">
+                                    
+                                    <!-- Name -->
+                                    <div class="mb-3">
+                                        <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="name" th:field="*{name}" required>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">
+                                            Please provide a valid name.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Description -->
+                                    <div class="mb-3">
+                                        <label for="description" class="form-label">Description</label>
+                                        <textarea class="form-control" id="description" th:field="*{description}" rows="5"></textarea>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">
+                                            Please provide a valid description.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Manufacturer -->
+                                    <div class="mb-3">
+                                        <label for="manufacturer" class="form-label">Manufacturer</label>
+                                        <input type="text" class="form-control" id="manufacturer" th:field="*{manufacturer}">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('manufacturer')}" th:errors="*{manufacturer}">
+                                            Please provide a valid manufacturer.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Release Year -->
+                                    <div class="mb-3">
+                                        <label for="releaseYear" class="form-label">Release Year</label>
+                                        <input type="number" class="form-control" id="releaseYear" th:field="*{releaseYear}" min="1900" max="2100">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('releaseYear')}" th:errors="*{releaseYear}">
+                                            Please provide a valid year.
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                                        <a th:href="@{/platforms/view/{id}(id=${platform.id})}" class="btn btn-secondary me-md-2">Cancel</a>
+                                        <button type="submit" class="btn btn-primary">Update Platform</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+    
+    <!-- Custom JavaScript for form validation -->
+    <th:block th:fragment="customJs">
+        <script>
+            // Example starter JavaScript for disabling form submissions if there are invalid fields
+            (function () {
+                'use strict'
+
+                // Fetch all the forms we want to apply custom Bootstrap validation styles to
+                var forms = document.querySelectorAll('.needs-validation')
+
+                // Loop over them and prevent submission
+                Array.prototype.slice.call(forms)
+                    .forEach(function (form) {
+                        form.addEventListener('submit', function (event) {
+                            if (!form.checkValidity()) {
+                                event.preventDefault()
+                                event.stopPropagation()
+                            }
+
+                            form.classList.add('was-validated')
+                        }, false)
+                    })
+            })()
+        </script>
+    </th:block>
+</body>
+</html>

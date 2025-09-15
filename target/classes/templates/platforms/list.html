@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Platforms - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Platforms</h1>
+                    <div>
+                        <a th:href="@{/platforms/add}" class="btn btn-primary" sec:authorize="hasRole('ADMIN')">
+                            <i class="fas fa-plus me-1"></i> Add Platform
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Search Form -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/platforms/search}" method="get" class="row g-3">
+                            <div class="col-md-10">
+                                <input type="text" class="form-control" name="query" placeholder="Search platforms..." th:value="${query}">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100">Search</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Platforms List -->
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                    <div class="col" th:each="platform : ${platforms}">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title" th:text="${platform.name}">Platform Name</h5>
+                                <p class="card-text" th:if="${platform.description}" th:text="${#strings.abbreviate(platform.description, 100)}">Description</p>
+                                <p class="card-text" th:unless="${platform.description}">No description available.</p>
+                                
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        <span th:if="${platform.manufacturer}" th:text="${platform.manufacturer}">Manufacturer</span>
+                                        <span th:if="${platform.releaseYear}"> | <span th:text="${platform.releaseYear}">2000</span></span>
+                                    </small>
+                                </p>
+                                
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        <span th:text="${platform.games != null ? platform.games.size() : 0}">0</span> games
+                                    </small>
+                                </p>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="btn-group">
+                                        <a th:href="@{/platforms/view/{id}(id=${platform.id})}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                        <a th:href="@{/platforms/edit/{id}(id=${platform.id})}" class="btn btn-sm btn-outline-secondary" sec:authorize="hasRole('ADMIN')">Edit</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Placeholder if no platforms -->
+                    <div class="col-12" th:if="${#lists.isEmpty(platforms)}">
+                        <div class="alert alert-info">
+                            No platforms found.
+                            <a th:href="@{/platforms/add}" sec:authorize="hasRole('ADMIN')">Add a platform</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${totalPages > 1}" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                            <a class="page-link" th:href="@{/platforms(page=${currentPage - 1})}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${currentPage == i} ? 'active'">
+                            <a class="page-link" th:href="@{/platforms(page=${i})}" th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                            <a class="page-link" th:href="@{/platforms(page=${currentPage + 1})}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

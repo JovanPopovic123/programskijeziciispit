@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Advanced Search - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Advanced Search</h1>
+                    <a th:href="@{/}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Home
+                    </a>
+                </div>
+                
+                <div class="row">
+                    <!-- Search Form -->
+                    <div class="col-lg-4">
+                        <div class="card shadow mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0">Search Filters</h5>
+                            </div>
+                            <div class="card-body">
+                                <form th:action="@{/search/advanced}" method="get" id="advancedSearchForm">
+                                    <!-- Keyword Search -->
+                                    <div class="mb-3">
+                                        <label for="keyword" class="form-label">Keyword</label>
+                                        <input type="text" class="form-control" id="keyword" name="keyword" 
+                                               th:value="${param.keyword}" placeholder="Search by title, description...">
+                                    </div>
+                                    
+                                    <!-- Category Selection -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Categories</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="searchGames" name="categories" 
+                                                   value="games" th:checked="${param.categories == null || param.categories.contains('games')}">
+                                            <label class="form-check-label" for="searchGames">Games</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="searchDevelopers" name="categories" 
+                                                   value="developers" th:checked="${param.categories != null && param.categories.contains('developers')}">
+                                            <label class="form-check-label" for="searchDevelopers">Developers</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="searchPlatforms" name="categories" 
+                                                   value="platforms" th:checked="${param.categories != null && param.categories.contains('platforms')}">
+                                            <label class="form-check-label" for="searchPlatforms">Platforms</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="searchGenres" name="categories" 
+                                                   value="genres" th:checked="${param.categories != null && param.categories.contains('genres')}">
+                                            <label class="form-check-label" for="searchGenres">Genres</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="searchReviews" name="categories" 
+                                                   value="reviews" th:checked="${param.categories != null && param.categories.contains('reviews')}">
+                                            <label class="form-check-label" for="searchReviews">Reviews</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Game Filters (only shown when Games is selected) -->
+                                    <div id="gameFilters">
+                                        <h6 class="border-bottom pb-2 mb-3">Game Filters</h6>
+                                        
+                                        <!-- Developer Filter -->
+                                        <div class="mb-3">
+                                            <label for="developer" class="form-label">Developer</label>
+                                            <select class="form-select" id="developer" name="developer">
+                                                <option value="">Any Developer</option>
+                                                <option th:each="dev : ${developers}" 
+                                                        th:value="${dev.id}" 
+                                                        th:text="${dev.name}"
+                                                        th:selected="${param.developer != null && param.developer[0] == dev.id.toString()}">
+                                                    Developer Name
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Platform Filter -->
+                                        <div class="mb-3">
+                                            <label for="platform" class="form-label">Platform</label>
+                                            <select class="form-select" id="platform" name="platform">
+                                                <option value="">Any Platform</option>
+                                                <option th:each="plat : ${platforms}" 
+                                                        th:value="${plat.id}" 
+                                                        th:text="${plat.name}"
+                                                        th:selected="${param.platform != null && param.platform[0] == plat.id.toString()}">
+                                                    Platform Name
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Genre Filter -->
+                                        <div class="mb-3">
+                                            <label for="genre" class="form-label">Genre</label>
+                                            <select class="form-select" id="genre" name="genre">
+                                                <option value="">Any Genre</option>
+                                                <option th:each="gen : ${genres}" 
+                                                        th:value="${gen.id}" 
+                                                        th:text="${gen.name}"
+                                                        th:selected="${param.genre != null && param.genre[0] == gen.id.toString()}">
+                                                    Genre Name
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Release Year Range -->
+                                        <div class="row mb-3">
+                                            <div class="col-6">
+                                                <label for="yearFrom" class="form-label">Year From</label>
+                                                <input type="number" class="form-control" id="yearFrom" name="yearFrom" 
+                                                       th:value="${param.yearFrom}" placeholder="From" min="1970" max="2030">
+                                            </div>
+                                            <div class="col-6">
+                                                <label for="yearTo" class="form-label">Year To</label>
+                                                <input type="number" class="form-control" id="yearTo" name="yearTo" 
+                                                       th:value="${param.yearTo}" placeholder="To" min="1970" max="2030">
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Rating Range -->
+                                        <div class="mb-3">
+                                            <label class="form-label">Minimum Rating</label>
+                                            <div class="d-flex align-items-center">
+                                                <div class="rating-filter">
+                                                    <input type="radio" id="rating0" name="minRating" value="0" 
+                                                           th:checked="${param.minRating == null || param.minRating[0] == '0'}">
+                                                    <label for="rating0">Any</label>
+                                                    
+                                                    <input type="radio" id="rating1" name="minRating" value="1" 
+                                                           th:checked="${param.minRating != null && param.minRating[0] == '1'}">
+                                                    <label for="rating1">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                    </label>
+                                                    
+                                                    <input type="radio" id="rating2" name="minRating" value="2" 
+                                                           th:checked="${param.minRating != null && param.minRating[0] == '2'}">
+                                                    <label for="rating2">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                    </label>
+                                                    
+                                                    <input type="radio" id="rating3" name="minRating" value="3" 
+                                                           th:checked="${param.minRating != null && param.minRating[0] == '3'}">
+                                                    <label for="rating3">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                    </label>
+                                                    
+                                                    <input type="radio" id="rating4" name="minRating" value="4" 
+                                                           th:checked="${param.minRating != null && param.minRating[0] == '4'}">
+                                                    <label for="rating4">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="far fa-star text-warning"></i>
+                                                    </label>
+                                                    
+                                                    <input type="radio" id="rating5" name="minRating" value="5" 
+                                                           th:checked="${param.minRating != null && param.minRating[0] == '5'}">
+                                                    <label for="rating5">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <i class="fas fa-star text-warning"></i>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Additional Filters -->
+                                        <div class="mb-3">
+                                            <label class="form-label">Additional Filters</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="multiplayer" name="multiplayer" 
+                                                       value="true" th:checked="${param.multiplayer != null && param.multiplayer[0] == 'true'}">
+                                                <label class="form-check-label" for="multiplayer">Multiplayer Only</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sort Options -->
+                                    <div class="mb-3">
+                                        <label for="sort" class="form-label">Sort By</label>
+                                        <select class="form-select" id="sort" name="sort">
+                                            <option value="relevance" th:selected="${param.sort == null || param.sort[0] == 'relevance'}">Relevance</option>
+                                            <option value="name_asc" th:selected="${param.sort != null && param.sort[0] == 'name_asc'}">Name (A-Z)</option>
+                                            <option value="name_desc" th:selected="${param.sort != null && param.sort[0] == 'name_desc'}">Name (Z-A)</option>
+                                            <option value="date_desc" th:selected="${param.sort != null && param.sort[0] == 'date_desc'}">Newest First</option>
+                                            <option value="date_asc" th:selected="${param.sort != null && param.sort[0] == 'date_asc'}">Oldest First</option>
+                                            <option value="rating_desc" th:selected="${param.sort != null && param.sort[0] == 'rating_desc'}">Highest Rated</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <!-- Submit and Reset Buttons -->
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-search me-1"></i> Search
+                                        </button>
+                                        <button type="reset" class="btn btn-outline-secondary" id="resetButton">
+                                            <i class="fas fa-undo me-1"></i> Reset Filters
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Search Results -->
+                    <div class="col-lg-8">
+                        <!-- Search Summary -->
+                        <div class="card shadow mb-4">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-0">Search Results</h5>
+                                        <p class="text-muted mb-0" th:if="${totalResults != null}">
+                                            Found <span th:text="${totalResults}">0</span> results
+                                            <span th:if="${param.keyword != null && !param.keyword.isEmpty()}">
+                                                for "<span th:text="${param.keyword}">keyword</span>"
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-outline-secondary" id="viewToggleGrid" title="Grid View">
+                                            <i class="fas fa-th"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary active" id="viewToggleList" title="List View">
+                                            <i class="fas fa-list"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- No Results -->
+                        <div class="text-center py-5" th:if="${#lists.isEmpty(results)}">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h3>No Results Found</h3>
+                            <p class="text-muted">Try adjusting your search criteria</p>
+                        </div>
+                        
+                        <!-- Results List View (default) -->
+                        <div id="listView" class="search-results-list">
+                            <div class="card shadow mb-3" th:each="result : ${results}">
+                                <div class="card-body">
+                                    <div class="d-flex">
+                                        <!-- Result Image -->
+                                        <div class="flex-shrink-0 me-3">
+                                            <img th:if="${result.imageUrl}" th:src="${result.imageUrl}" alt="Result Image" 
+                                                 class="rounded" style="width: 100px; height: 100px; object-fit: cover;">
+                                            <img th:unless="${result.imageUrl}" src="https://via.placeholder.com/100?text=No+Image" 
+                                                 alt="No Image" class="rounded" style="width: 100px; height: 100px; object-fit: cover;">
+                                        </div>
+                                        
+                                        <!-- Result Content -->
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <span class="badge me-2" th:classappend="${
+                                                        result.type == 'game' ? 'bg-primary' : 
+                                                        result.type == 'developer' ? 'bg-success' : 
+                                                        result.type == 'platform' ? 'bg-info' : 
+                                                        result.type == 'genre' ? 'bg-warning' : 
+                                                        result.type == 'review' ? 'bg-secondary' : 'bg-dark'
+                                                    }" th:text="${#strings.capitalize(result.type)}">Type</span>
+                                                    <h5 class="card-title mb-1">
+                                                        <a th:href="${result.url}" class="text-decoration-none" th:text="${result.name}">Result Name</a>
+                                                    </h5>
+                                                </div>
+                                                <div th:if="${result.type == 'game'}">
+                                                    <div class="star-rating small">
+                                                        <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                                           th:class="${i <= result.rating} ? 'fas fa-star text-warning' : (i <= result.rating + 0.5 ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-warning')"></i>
+                                                        <span class="ms-1" th:text="${#numbers.formatDecimal(result.rating, 1, 1)}">4.5</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Result Details -->
+                                            <p class="card-text text-muted small mb-2" th:if="${result.type == 'game'}">
+                                                <span th:text="${result.developer}">Developer</span> | 
+                                                <span th:text="${result.platform}">Platform</span> | 
+                                                <span th:text="${result.releaseYear}">2023</span>
+                                            </p>
+                                            <p class="card-text text-muted small mb-2" th:if="${result.type == 'developer'}">
+                                                <span th:text="${result.gameCount}">10</span> games | 
+                                                Founded: <span th:text="${result.foundedYear}">2000</span>
+                                            </p>
+                                            <p class="card-text text-muted small mb-2" th:if="${result.type == 'platform'}">
+                                                <span th:text="${result.gameCount}">10</span> games | 
+                                                Released: <span th:text="${result.releaseYear}">2000</span>
+                                            </p>
+                                            <p class="card-text text-muted small mb-2" th:if="${result.type == 'genre'}">
+                                                <span th:text="${result.gameCount}">10</span> games
+                                            </p>
+                                            <p class="card-text text-muted small mb-2" th:if="${result.type == 'review'}">
+                                                Game: <span th:text="${result.gameName}">Game Name</span> | 
+                                                By: <span th:text="${result.author}">Author</span> | 
+                                                Rating: <span th:text="${result.rating}">4.5</span>/5
+                                            </p>
+                                            
+                                            <!-- Result Description -->
+                                            <p class="card-text" th:text="${#strings.abbreviate(result.description, 150)}">
+                                                Description text here...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Results Grid View (hidden by default) -->
+                        <div id="gridView" class="search-results-grid d-none">
+                            <div class="row row-cols-1 row-cols-md-2 g-4">
+                                <div class="col" th:each="result : ${results}">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="position-relative">
+                                            <img th:if="${result.imageUrl}" th:src="${result.imageUrl}" class="card-img-top" alt="Result Image" style="height: 150px; object-fit: cover;">
+                                            <img th:unless="${result.imageUrl}" src="https://via.placeholder.com/300x150?text=No+Image" class="card-img-top" alt="No Image" style="height: 150px; object-fit: cover;">
+                                            <span class="position-absolute top-0 start-0 badge m-2" th:classappend="${
+                                                result.type == 'game' ? 'bg-primary' : 
+                                                result.type == 'developer' ? 'bg-success' : 
+                                                result.type == 'platform' ? 'bg-info' : 
+                                                result.type == 'genre' ? 'bg-warning' : 
+                                                result.type == 'review' ? 'bg-secondary' : 'bg-dark'
+                                            }" th:text="${#strings.capitalize(result.type)}">Type</span>
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">
+                                                <a th:href="${result.url}" class="text-decoration-none" th:text="${result.name}">Result Name</a>
+                                            </h5>
+                                            <div th:if="${result.type == 'game'}" class="mb-2">
+                                                <div class="star-rating small">
+                                                    <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                                       th:class="${i <= result.rating} ? 'fas fa-star text-warning' : (i <= result.rating + 0.5 ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-warning')"></i>
+                                                    <span class="ms-1" th:text="${#numbers.formatDecimal(result.rating, 1, 1)}">4.5</span>
+                                                </div>
+                                            </div>
+                                            <p class="card-text text-muted small" th:if="${result.type == 'game'}">
+                                                <span th:text="${result.developer}">Developer</span> | 
+                                                <span th:text="${result.platform}">Platform</span>
+                                            </p>
+                                            <p class="card-text" th:text="${#strings.abbreviate(result.description, 100)}">
+                                                Description text here...
+                                            </p>
+                                        </div>
+                                        <div class="card-footer bg-transparent">
+                                            <a th:href="${result.url}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div th:if="${totalPages > 1}" class="d-flex justify-content-center mt-4">
+                            <nav aria-label="Search results pages">
+                                <ul class="pagination">
+                                    <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/search/advanced(page=0, keyword=${param.keyword}, categories=${param.categories}, developer=${param.developer}, platform=${param.platform}, genre=${param.genre}, yearFrom=${param.yearFrom}, yearTo=${param.yearTo}, minRating=${param.minRating}, multiplayer=${param.multiplayer}, sort=${param.sort})}" aria-label="First">
+                                            <span aria-hidden="true">&laquo;&laquo;</span>
+                                        </a>
+                                    </li>
+                                    <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/search/advanced(page=${currentPage - 1}, keyword=${param.keyword}, categories=${param.categories}, developer=${param.developer}, platform=${param.platform}, genre=${param.genre}, yearFrom=${param.yearFrom}, yearTo=${param.yearTo}, minRating=${param.minRating}, multiplayer=${param.multiplayer}, sort=${param.sort})}" aria-label="Previous">
+                                            <span aria-hidden="true">&laquo;</span>
+                                        </a>
+                                    </li>
+                                    <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" 
+                                        th:if="${i >= currentPage - 2 && i <= currentPage + 2}"
+                                        th:classappend="${i == currentPage ? 'active' : ''}">
+                                        <a class="page-link" th:href="@{/search/advanced(page=${i}, keyword=${param.keyword}, categories=${param.categories}, developer=${param.developer}, platform=${param.platform}, genre=${param.genre}, yearFrom=${param.yearFrom}, yearTo=${param.yearTo}, minRating=${param.minRating}, multiplayer=${param.multiplayer}, sort=${param.sort})}" th:text="${i + 1}">1</a>
+                                    </li>
+                                    <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/search/advanced(page=${currentPage + 1}, keyword=${param.keyword}, categories=${param.categories}, developer=${param.developer}, platform=${param.platform}, genre=${param.genre}, yearFrom=${param.yearFrom}, yearTo=${param.yearTo}, minRating=${param.minRating}, multiplayer=${param.multiplayer}, sort=${param.sort})}" aria-label="Next">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                    <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                        <a class="page-link" th:href="@{/search/advanced(page=${totalPages - 1}, keyword=${param.keyword}, categories=${param.categories}, developer=${param.developer}, platform=${param.platform}, genre=${param.genre}, yearFrom=${param.yearFrom}, yearTo=${param.yearTo}, minRating=${param.minRating}, multiplayer=${param.multiplayer}, sort=${param.sort})}" aria-label="Last">
+                                            <span aria-hidden="true">&raquo;&raquo;</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- JavaScript for Advanced Search -->
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Toggle between list and grid view
+                    const viewToggleList = document.getElementById('viewToggleList');
+                    const viewToggleGrid = document.getElementById('viewToggleGrid');
+                    const listView = document.getElementById('listView');
+                    const gridView = document.getElementById('gridView');
+                    
+                    viewToggleList.addEventListener('click', function() {
+                        listView.classList.remove('d-none');
+                        gridView.classList.add('d-none');
+                        viewToggleList.classList.add('active');
+                        viewToggleGrid.classList.remove('active');
+                    });
+                    
+                    viewToggleGrid.addEventListener('click', function() {
+                        gridView.classList.remove('d-none');
+                        listView.classList.add('d-none');
+                        viewToggleGrid.classList.add('active');
+                        viewToggleList.classList.remove('active');
+                    });
+                    
+                    // Show/hide game filters based on category selection
+                    const searchGames = document.getElementById('searchGames');
+                    const gameFilters = document.getElementById('gameFilters');
+                    
+                    function updateGameFiltersVisibility() {
+                        if (searchGames.checked) {
+                            gameFilters.style.display = 'block';
+                        } else {
+                            gameFilters.style.display = 'none';
+                        }
+                    }
+                    
+                    searchGames.addEventListener('change', updateGameFiltersVisibility);
+                    updateGameFiltersVisibility(); // Initial state
+                    
+                    // Reset button functionality
+                    const resetButton = document.getElementById('resetButton');
+                    resetButton.addEventListener('click', function() {
+                        // Reset the form
+                        document.getElementById('advancedSearchForm').reset();
+                        
+                        // Ensure default values are set
+                        searchGames.checked = true;
+                        document.getElementById('rating0').checked = true;
+                        
+                        // Update visibility
+                        updateGameFiltersVisibility();
+                        
+                        // Prevent form submission
+                        return false;
+                    });
+                });
+            </script>
+            
+            <!-- CSS for Rating Filter -->
+            <style>
+                .rating-filter {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                }
+                
+                .rating-filter input[type="radio"] {
+                    display: none;
+                }
+                
+                .rating-filter label {
+                    cursor: pointer;
+                    padding: 5px 10px;
+                    border: 1px solid #dee2e6;
+                    border-radius: 4px;
+                }
+                
+                .rating-filter input[type="radio"]:checked + label {
+                    background-color: #f8f9fa;
+                    border-color: #0d6efd;
+                }
+            </style>
+        </section>
+    </th:block>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${developer.name} + ' - Game Catalog'">Developer Details - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <!-- Developer Details -->
+                <div class="card mb-4 shadow">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h1 class="card-title" th:text="${developer.name}">Developer Name</h1>
+                            <div sec:authorize="hasRole('ADMIN')">
+                                <a th:href="@{/developers/edit/{id}(id=${developer.id})}" class="btn btn-outline-primary me-2">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <a th:href="@{/developers/delete/{id}(id=${developer.id})}" class="btn btn-outline-danger"
+                                   onclick="return confirm('Are you sure you want to delete this developer?');">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-8">
+                                <h4>About</h4>
+                                <p th:if="${developer.description}" th:text="${developer.description}">Developer description here...</p>
+                                <p th:unless="${developer.description}" class="text-muted">No description available.</p>
+                                
+                                <div th:if="${developer.website}">
+                                    <h4>Website</h4>
+                                    <p><a th:href="${developer.website}" target="_blank" th:text="${developer.website}">Website URL</a></p>
+                                </div>
+                                
+                                <div th:if="${developer.foundedYear}">
+                                    <h4>Founded</h4>
+                                    <p th:text="${developer.foundedYear}">2000</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header bg-light">
+                                        <h5 class="mb-0">Stats</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Games:</strong> <span th:text="${developer.games != null ? developer.games.size() : 0}">0</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Games by this Developer -->
+                <div class="card shadow">
+                    <div class="card-header bg-light">
+                        <h2 class="mb-0">Games by this Developer</h2>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(developer.games)}" class="text-center py-4">
+                            <p>No games available for this developer.</p>
+                            <a th:href="@{/games/add}" class="btn btn-primary" sec:authorize="hasRole('ADMIN')">
+                                <i class="fas fa-plus me-1"></i> Add Game
+                            </a>
+                        </div>
+                        
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" th:unless="${#lists.isEmpty(developer.games)}">
+                            <div class="col" th:each="game : ${developer.games}">
+                                <div class="card h-100 shadow-sm">
+                                    <img th:if="${game.imageUrl}" th:src="${game.imageUrl}" class="card-img-top" alt="Game Cover">
+                                    <img th:unless="${game.imageUrl}" src="https://via.placeholder.com/300x200?text=No+Image" class="card-img-top" alt="No Image">
+                                    <div class="card-body">
+                                        <h5 class="card-title" th:text="${game.title}">Game Title</h5>
+                                        <p class="card-text text-muted" th:text="${game.platform.name}">Platform</p>
+                                        <p class="card-text" th:text="${#strings.abbreviate(game.description, 100)}">Description</p>
+                                        
+                                        <!-- Rating -->
+                                        <div class="mb-2">
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-2">
+                                                    <span th:if="${game.averageRating != null}" th:text="${#numbers.formatDecimal(game.averageRating, 1, 1)}">4.5</span>
+                                                    <span th:unless="${game.averageRating != null}">N/A</span>
+                                                </div>
+                                                <div class="star-rating">
+                                                    <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                                       th:class="${game.averageRating != null && i <= game.averageRating} ? 'fas fa-star text-warning' : 
+                                                                 (${game.averageRating != null && i <= game.averageRating + 0.5} ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-warning')"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <a th:href="@{/games/view/{id}(id=${game.id})}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                            <small class="text-muted" th:text="${#temporals.format(game.releaseDate, 'yyyy')}">2023</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

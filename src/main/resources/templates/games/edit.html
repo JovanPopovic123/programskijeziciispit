@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Game - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card shadow">
+                            <div class="card-header bg-primary text-white">
+                                <h2 class="mb-0">Edit Game</h2>
+                            </div>
+                            <div class="card-body">
+                                <form th:action="@{/games/edit/{id}(id=${game.id})}" th:object="${game}" method="post" class="needs-validation" novalidate>
+                                    <input type="hidden" th:field="*{id}">
+                                    
+                                    <!-- Title -->
+                                    <div class="mb-3">
+                                        <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="title" th:field="*{title}" required>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">
+                                            Please provide a valid title.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Description -->
+                                    <div class="mb-3">
+                                        <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" id="description" th:field="*{description}" rows="5" required></textarea>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">
+                                            Please provide a valid description.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Release Date -->
+                                    <div class="mb-3">
+                                        <label for="releaseDate" class="form-label">Release Date <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="releaseDate" th:field="*{releaseDate}" required>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('releaseDate')}" th:errors="*{releaseDate}">
+                                            Please provide a valid release date.
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Image URL -->
+                                    <div class="mb-3">
+                                        <label for="imageUrl" class="form-label">Image URL</label>
+                                        <input type="url" class="form-control" id="imageUrl" th:field="*{imageUrl}">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('imageUrl')}" th:errors="*{imageUrl}">
+                                            Please provide a valid URL.
+                                        </div>
+                                        <small class="form-text text-muted">Enter a URL for the game cover image.</small>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <!-- Developer -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="developer" class="form-label">Developer <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="developer" th:field="*{developer}" required>
+                                                <option value="">Select Developer</option>
+                                                <option th:each="dev : ${developers}" th:value="${dev.id}" th:text="${dev.name}">Developer Name</option>
+                                            </select>
+                                            <div class="invalid-feedback" th:if="${#fields.hasErrors('developer')}" th:errors="*{developer}">
+                                                Please select a developer.
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Platform -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="platform" class="form-label">Platform <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="platform" th:field="*{platform}" required>
+                                                <option value="">Select Platform</option>
+                                                <option th:each="plat : ${platforms}" th:value="${plat.id}" th:text="${plat.name}">Platform Name</option>
+                                            </select>
+                                            <div class="invalid-feedback" th:if="${#fields.hasErrors('platform')}" th:errors="*{platform}">
+                                                Please select a platform.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Genres -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Genres <span class="text-danger">*</span></label>
+                                        <div class="row row-cols-1 row-cols-md-3 g-3">
+                                            <div class="col" th:each="genre : ${genres}">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" th:field="*{genres}" th:value="${genre.id}" th:id="${'genre-' + genre.id}">
+                                                    <label class="form-check-label" th:for="${'genre-' + genre.id}" th:text="${genre.name}">Genre Name</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('genres')}" th:errors="*{genres}">
+                                            Please select at least one genre.
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                                        <a th:href="@{/games/view/{id}(id=${game.id})}" class="btn btn-secondary me-md-2">Cancel</a>
+                                        <button type="submit" class="btn btn-primary">Update Game</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+    
+    <!-- Custom JavaScript for form validation -->
+    <th:block th:fragment="customJs">
+        <script>
+            // Example starter JavaScript for disabling form submissions if there are invalid fields
+            (function () {
+                'use strict'
+
+                // Fetch all the forms we want to apply custom Bootstrap validation styles to
+                var forms = document.querySelectorAll('.needs-validation')
+
+                // Loop over them and prevent submission
+                Array.prototype.slice.call(forms)
+                    .forEach(function (form) {
+                        form.addEventListener('submit', function (event) {
+                            if (!form.checkValidity()) {
+                                event.preventDefault()
+                                event.stopPropagation()
+                            }
+
+                            form.classList.add('was-validated')
+                        }, false)
+                    })
+            })()
+        </script>
+    </th:block>
+</body>
+</html>

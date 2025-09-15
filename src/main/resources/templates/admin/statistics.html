@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Statistics - Admin Dashboard</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Statistics</h1>
+                    <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+                    </a>
+                </div>
+                
+                <!-- Date Range Filter -->
+                <div class="card shadow mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/admin/statistics}" method="get" class="row g-3">
+                            <div class="col-md-4">
+                                <label for="startDate" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="startDate" name="startDate" th:value="${startDate}">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="endDate" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="endDate" name="endDate" th:value="${endDate}">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <div class="d-flex gap-2 w-100">
+                                    <button type="submit" class="btn btn-primary flex-grow-1">
+                                        <i class="fas fa-filter me-1"></i> Apply
+                                    </button>
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="presetDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Presets
+                                        </button>
+                                        <ul class="dropdown-menu" aria-labelledby="presetDropdown">
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('today')">Today</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('yesterday')">Yesterday</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('last7days')">Last 7 Days</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('last30days')">Last 30 Days</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('thisMonth')">This Month</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('lastMonth')">Last Month</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('thisYear')">This Year</a></li>
+                                            <li><a class="dropdown-item" href="javascript:void(0);" onclick="setDateRange('allTime')">All Time</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Overview Stats -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Total Users</h5>
+                                <p class="display-4 mb-0" th:text="${totalUsers}">0</p>
+                                <p class="small mb-0" th:if="${userGrowth != null}">
+                                    <i th:class="${userGrowth >= 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'}"></i>
+                                    <span th:text="${Math.abs(userGrowth) + '%'}">0%</span> from previous period
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Total Games</h5>
+                                <p class="display-4 mb-0" th:text="${totalGames}">0</p>
+                                <p class="small mb-0" th:if="${gameGrowth != null}">
+                                    <i th:class="${gameGrowth >= 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'}"></i>
+                                    <span th:text="${Math.abs(gameGrowth) + '%'}">0%</span> from previous period
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Total Reviews</h5>
+                                <p class="display-4 mb-0" th:text="${totalReviews}">0</p>
+                                <p class="small mb-0" th:if="${reviewGrowth != null}">
+                                    <i th:class="${reviewGrowth >= 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'}"></i>
+                                    <span th:text="${Math.abs(reviewGrowth) + '%'}">0%</span> from previous period
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-dark">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Avg. Rating</h5>
+                                <p class="display-4 mb-0" th:text="${#numbers.formatDecimal(avgRating, 1, 1)}">0.0</p>
+                                <p class="small mb-0" th:if="${ratingChange != null}">
+                                    <i th:class="${ratingChange >= 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'}"></i>
+                                    <span th:text="${Math.abs(ratingChange) + ' points'}">0 points</span> from previous period
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Registration Chart -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">User Registrations</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="userRegistrationChart" height="300"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Game and Review Activity Chart -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card shadow h-100">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Game Additions</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="gameAdditionsChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow h-100">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Review Activity</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="reviewActivityChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Platform and Genre Distribution -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card shadow h-100">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Platform Distribution</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="platformDistributionChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow h-100">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Genre Distribution</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="genreDistributionChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Rating Distribution -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Rating Distribution</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="ratingDistributionChart" height="300"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Top Games Table -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Top Rated Games</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Game</th>
+                                        <th>Developer</th>
+                                        <th>Platform</th>
+                                        <th>Release Date</th>
+                                        <th>Avg. Rating</th>
+                                        <th>Reviews</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="game : ${topGames}">
+                                        <td>
+                                            <a th:href="@{/games/view/{id}(id=${game.id})}" class="text-decoration-none" th:text="${game.title}">Game Title</a>
+                                        </td>
+                                        <td th:text="${game.developer.name}">Developer</td>
+                                        <td th:text="${game.platform.name}">Platform</td>
+                                        <td th:text="${#temporals.format(game.releaseDate, 'yyyy-MM-dd')}">2023-01-01</td>
+                                        <td>
+                                            <div class="star-rating small">
+                                                <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                                   th:class="${i <= game.avgRating} ? 'fas fa-star text-warning' : (i <= game.avgRating + 0.5 ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-warning')"></i>
+                                                <span class="ms-1" th:text="${#numbers.formatDecimal(game.avgRating, 1, 1)}">4.5</span>
+                                            </div>
+                                        </td>
+                                        <td th:text="${game.reviewCount}">10</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Most Active Users Table -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Most Active Users</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Registration Date</th>
+                                        <th>Reviews</th>
+                                        <th>Avg. Rating Given</th>
+                                        <th>Last Activity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="user : ${activeUsers}">
+                                        <td>
+                                            <a th:href="@{/admin/users/{id}(id=${user.id})}" class="text-decoration-none" th:text="${user.username}">Username</a>
+                                        </td>
+                                        <td th:text="${#temporals.format(user.registrationDate, 'yyyy-MM-dd')}">2023-01-01</td>
+                                        <td th:text="${user.reviewCount}">10</td>
+                                        <td th:text="${#numbers.formatDecimal(user.avgRating, 1, 1)}">4.5</td>
+                                        <td th:text="${#temporals.format(user.lastActivity, 'yyyy-MM-dd HH:mm')}">2023-01-01 12:00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Export Options -->
+                <div class="card shadow">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Export Data</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-file-csv fa-3x text-primary mb-3"></i>
+                                        <h5>CSV Export</h5>
+                                        <p class="text-muted">Export data in CSV format for spreadsheet applications</p>
+                                        <a th:href="@{/admin/statistics/export/csv(startDate=${startDate}, endDate=${endDate})}" class="btn btn-primary">
+                                            <i class="fas fa-download me-1"></i> Download CSV
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-file-excel fa-3x text-success mb-3"></i>
+                                        <h5>Excel Export</h5>
+                                        <p class="text-muted">Export data in Excel format with formatted tables</p>
+                                        <a th:href="@{/admin/statistics/export/excel(startDate=${startDate}, endDate=${endDate})}" class="btn btn-success">
+                                            <i class="fas fa-download me-1"></i> Download Excel
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-file-pdf fa-3x text-danger mb-3"></i>
+                                        <h5>PDF Report</h5>
+                                        <p class="text-muted">Generate a comprehensive PDF report with charts</p>
+                                        <a th:href="@{/admin/statistics/export/pdf(startDate=${startDate}, endDate=${endDate})}" class="btn btn-danger">
+                                            <i class="fas fa-download me-1"></i> Download PDF
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chart.js Script -->
+            <script th:inline="javascript">
+                document.addEventListener('DOMContentLoaded', function() {
+                    // User Registration Chart
+                    const userRegistrationCtx = document.getElementById('userRegistrationChart').getContext('2d');
+                    const userRegistrationData = /*[[${userRegistrationData}]]*/ [];
+                    const userRegistrationLabels = /*[[${userRegistrationLabels}]]*/ [];
+                    
+                    new Chart(userRegistrationCtx, {
+                        type: 'line',
+                        data: {
+                            labels: userRegistrationLabels,
+                            datasets: [{
+                                label: 'New Users',
+                                data: userRegistrationData,
+                                backgroundColor: 'rgba(13, 110, 253, 0.2)',
+                                borderColor: 'rgba(13, 110, 253, 1)',
+                                borderWidth: 2,
+                                tension: 0.1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        precision: 0
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Game Additions Chart
+                    const gameAdditionsCtx = document.getElementById('gameAdditionsChart').getContext('2d');
+                    const gameAdditionsData = /*[[${gameAdditionsData}]]*/ [];
+                    const gameAdditionsLabels = /*[[${gameAdditionsLabels}]]*/ [];
+                    
+                    new Chart(gameAdditionsCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: gameAdditionsLabels,
+                            datasets: [{
+                                label: 'New Games',
+                                data: gameAdditionsData,
+                                backgroundColor: 'rgba(25, 135, 84, 0.2)',
+                                borderColor: 'rgba(25, 135, 84, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        precision: 0
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Review Activity Chart
+                    const reviewActivityCtx = document.getElementById('reviewActivityChart').getContext('2d');
+                    const reviewActivityData = /*[[${reviewActivityData}]]*/ [];
+                    const reviewActivityLabels = /*[[${reviewActivityLabels}]]*/ [];
+                    
+                    new Chart(reviewActivityCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: reviewActivityLabels,
+                            datasets: [{
+                                label: 'New Reviews',
+                                data: reviewActivityData,
+                                backgroundColor: 'rgba(13, 202, 240, 0.2)',
+                                borderColor: 'rgba(13, 202, 240, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        precision: 0
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Platform Distribution Chart
+                    const platformDistributionCtx = document.getElementById('platformDistributionChart').getContext('2d');
+                    const platformDistributionData = /*[[${platformDistributionData}]]*/ [];
+                    const platformDistributionLabels = /*[[${platformDistributionLabels}]]*/ [];
+                    
+                    new Chart(platformDistributionCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: platformDistributionLabels,
+                            datasets: [{
+                                data: platformDistributionData,
+                                backgroundColor: [
+                                    'rgba(13, 110, 253, 0.7)',
+                                    'rgba(25, 135, 84, 0.7)',
+                                    'rgba(220, 53, 69, 0.7)',
+                                    'rgba(255, 193, 7, 0.7)',
+                                    'rgba(13, 202, 240, 0.7)',
+                                    'rgba(111, 66, 193, 0.7)',
+                                    'rgba(102, 16, 242, 0.7)',
+                                    'rgba(253, 126, 20, 0.7)',
+                                    'rgba(32, 201, 151, 0.7)',
+                                    'rgba(108, 117, 125, 0.7)'
+                                ],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'right'
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Genre Distribution Chart
+                    const genreDistributionCtx = document.getElementById('genreDistributionChart').getContext('2d');
+                    const genreDistributionData = /*[[${genreDistributionData}]]*/ [];
+                    const genreDistributionLabels = /*[[${genreDistributionLabels}]]*/ [];
+                    
+                    new Chart(genreDistributionCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: genreDistributionLabels,
+                            datasets: [{
+                                data: genreDistributionData,
+                                backgroundColor: [
+                                    'rgba(13, 110, 253, 0.7)',
+                                    'rgba(25, 135, 84, 0.7)',
+                                    'rgba(220, 53, 69, 0.7)',
+                                    'rgba(255, 193, 7, 0.7)',
+                                    'rgba(13, 202, 240, 0.7)',
+                                    'rgba(111, 66, 193, 0.7)',
+                                    'rgba(102, 16, 242, 0.7)',
+                                    'rgba(253, 126, 20, 0.7)',
+                                    'rgba(32, 201, 151, 0.7)',
+                                    'rgba(108, 117, 125, 0.7)'
+                                ],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'right'
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Rating Distribution Chart
+                    const ratingDistributionCtx = document.getElementById('ratingDistributionChart').getContext('2d');
+                    const ratingDistributionData = /*[[${ratingDistributionData}]]*/ [];
+                    const ratingDistributionLabels = ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'];
+                    
+                    new Chart(ratingDistributionCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: ratingDistributionLabels,
+                            datasets: [{
+                                label: 'Number of Reviews',
+                                data: ratingDistributionData,
+                                backgroundColor: [
+                                    'rgba(220, 53, 69, 0.7)',
+                                    'rgba(253, 126, 20, 0.7)',
+                                    'rgba(255, 193, 7, 0.7)',
+                                    'rgba(25, 135, 84, 0.7)',
+                                    'rgba(13, 110, 253, 0.7)'
+                                ],
+                                borderColor: [
+                                    'rgba(220, 53, 69, 1)',
+                                    'rgba(253, 126, 20, 1)',
+                                    'rgba(255, 193, 7, 1)',
+                                    'rgba(25, 135, 84, 1)',
+                                    'rgba(13, 110, 253, 1)'
+                                ],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        precision: 0
+                                    }
+                                }
+                            }
+                        }
+                    });
+                });
+                
+                // Date Range Preset Function
+                function setDateRange(preset) {
+                    const startDateInput = document.getElementById('startDate');
+                    const endDateInput = document.getElementById('endDate');
+                    const today = new Date();
+                    let startDate = new Date();
+                    let endDate = new Date();
+                    
+                    switch(preset) {
+                        case 'today':
+                            // Start and end are both today
+                            break;
+                        case 'yesterday':
+                            startDate.setDate(today.getDate() - 1);
+                            endDate.setDate(today.getDate() - 1);
+                            break;
+                        case 'last7days':
+                            startDate.setDate(today.getDate() - 6);
+                            break;
+                        case 'last30days':
+                            startDate.setDate(today.getDate() - 29);
+                            break;
+                        case 'thisMonth':
+                            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                            endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                            break;
+                        case 'lastMonth':
+                            startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                            endDate = new Date(today.getFullYear(), today.getMonth(), 0);
+                            break;
+                        case 'thisYear':
+                            startDate = new Date(today.getFullYear(), 0, 1);
+                            endDate = new Date(today.getFullYear(), 11, 31);
+                            break;
+                        case 'allTime':
+                            startDate = new Date(2000, 0, 1); // Arbitrary old date
+                            break;
+                    }
+                    
+                    startDateInput.value = formatDate(startDate);
+                    endDateInput.value = formatDate(endDate);
+                }
+                
+                function formatDate(date) {
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                }
+            </script>
+        </section>
+    </th:block>
+</body>
+</html>

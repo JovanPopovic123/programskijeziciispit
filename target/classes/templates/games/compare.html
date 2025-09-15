@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Compare Games - Game Catalog</title>
+</head>
+<body>
+    <th:block th:replace="~{layout/main :: content(~{::section})}">
+        <section>
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Compare Games</h1>
+                    <a th:href="@{/games/list}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Games
+                    </a>
+                </div>
+                
+                <!-- No Games Selected -->
+                <div class="text-center py-5" th:if="${#lists.isEmpty(games) || games.size() < 2}">
+                    <i class="fas fa-not-equal fa-3x text-muted mb-3"></i>
+                    <h3>Select Games to Compare</h3>
+                    <p class="text-muted">You need to select at least two games to compare</p>
+                    <a th:href="@{/games/list}" class="btn btn-primary mt-2">
+                        <i class="fas fa-gamepad me-1"></i> Browse Games
+                    </a>
+                </div>
+                
+                <!-- Game Comparison -->
+                <div th:if="${!#lists.isEmpty(games) && games.size() >= 2}">
+                    <!-- Game Selection Form -->
+                    <div class="card shadow mb-4">
+                        <div class="card-body">
+                            <form th:action="@{/games/compare}" method="get" class="row g-3">
+                                <div class="col-md-5">
+                                    <select class="form-select" id="game1" name="game1" required>
+                                        <option value="">Select First Game</option>
+                                        <option th:each="game : ${allGames}" 
+                                                th:value="${game.id}" 
+                                                th:text="${game.title + ' (' + game.platform.name + ')' + ' - ' + game.developer.name}"
+                                                th:selected="${param.game1 != null && param.game1[0] == game.id.toString()}">
+                                            Game Title (Platform) - Developer
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <select class="form-select" id="game2" name="game2" required>
+                                        <option value="">Select Second Game</option>
+                                        <option th:each="game : ${allGames}" 
+                                                th:value="${game.id}" 
+                                                th:text="${game.title + ' (' + game.platform.name + ')' + ' - ' + game.developer.name}"
+                                                th:selected="${param.game2 != null && param.game2[0] == game.id.toString()}">
+                                            Game Title (Platform) - Developer
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-primary w-100">Compare</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Comparison Table -->
+                    <div class="card shadow">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered comparison-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 15%;">Feature</th>
+                                            <th th:each="game : ${games}" th:text="${game.title}" style="width: 42.5%;">Game Title</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Cover Image -->
+                                        <tr>
+                                            <td class="bg-light">Cover</td>
+                                            <td th:each="game : ${games}" class="text-center">
+                                                <img th:if="${game.imageUrl}" th:src="${game.imageUrl}" alt="Game Cover" 
+                                                     class="img-fluid rounded" style="max-height: 200px;">
+                                                <img th:unless="${game.imageUrl}" src="https://via.placeholder.com/200x300?text=No+Image" 
+                                                     alt="No Image" class="img-fluid rounded" style="max-height: 200px;">
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Basic Info -->
+                                        <tr>
+                                            <td class="bg-light">Developer</td>
+                                            <td th:each="game : ${games}">
+                                                <a th:href="@{/developers/view/{id}(id=${game.developer.id})}" 
+                                                   th:text="${game.developer.name}" class="text-decoration-none">
+                                                    Developer Name
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">Platform</td>
+                                            <td th:each="game : ${games}">
+                                                <a th:href="@{/platforms/view/{id}(id=${game.platform.id})}" 
+                                                   th:text="${game.platform.name}" class="text-decoration-none">
+                                                    Platform Name
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">Release Date</td>
+                                            <td th:each="game : ${games}" th:text="${#temporals.format(game.releaseDate, 'MMMM d, yyyy')}">
+                                                January 1, 2023
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">Genres</td>
+                                            <td th:each="game : ${games}">
+                                                <span th:each="genre, genreStat : ${game.genres}">
+                                                    <a th:href="@{/genres/view/{id}(id=${genre.id})}" 
+                                                       th:text="${genre.name}" class="text-decoration-none">
+                                                        Genre Name
+                                                    </a>
+                                                    <span th:if="${!genreStat.last}">, </span>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Ratings -->
+                                        <tr>
+                                            <td class="bg-light">Rating</td>
+                                            <td th:each="game : ${games}">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="star-rating me-2">
+                                                        <i th:each="i : ${#numbers.sequence(1, 5)}" 
+                                                           th:class="${i <= game.avgRating} ? 'fas fa-star text-warning' : (i <= game.avgRating + 0.5 ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-warning')"></i>
+                                                    </div>
+                                                    <span th:text="${#numbers.formatDecimal(game.avgRating, 1, 1) + ' / 5.0'}">4.5 / 5.0</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">Review Count</td>
+                                            <td th:each="game : ${games}">
+                                                <a th:href="@{/games/view/{id}#reviews(id=${game.id})}" class="text-decoration-none">
+                                                    <span th:text="${game.reviewCount}">10</span> reviews
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Game Details -->
+                                        <tr>
+                                            <td class="bg-light">Description</td>
+                                            <td th:each="game : ${games}" th:text="${game.description}">
+                                                Game description here...
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">Price</td>
+                                            <td th:each="game : ${games}">
+                                                <span th:if="${game.price != null}" th:text="${'$' + #numbers.formatDecimal(game.price, 1, 2)}">$59.99</span>
+                                                <span th:unless="${game.price != null}">N/A</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">ESRB Rating</td>
+                                            <td th:each="game : ${games}" th:text="${game.esrbRating}">
+                                                ESRB Rating
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="bg-light">Multiplayer</td>
+                                            <td th:each="game : ${games}">
+                                                <span th:if="${game.multiplayer}" class="text-success">
+                                                    <i class="fas fa-check-circle me-1"></i> Yes
+                                                </span>
+                                                <span th:unless="${game.multiplayer}" class="text-danger">
+                                                    <i class="fas fa-times-circle me-1"></i> No
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Technical Specs -->
+                                        <tr>
+                                            <td class="bg-light">System Requirements</td>
+                                            <td th:each="game : ${games}" th:text="${game.systemRequirements}">
+                                                System requirements here...
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Actions -->
+                                        <tr>
+                                            <td class="bg-light">Actions</td>
+                                            <td th:each="game : ${games}" class="text-center">
+                                                <div class="btn-group">
+                                                    <a th:href="@{/games/view/{id}(id=${game.id})}" class="btn btn-primary">
+                                                        <i class="fas fa-eye me-1"></i> View Details
+                                                    </a>
+                                                    <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" 
+                                                            data-bs-toggle="dropdown" aria-expanded="false">
+                                                        <span class="visually-hidden">Toggle Dropdown</span>
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        <li sec:authorize="isAuthenticated()">
+                                                            <button type="button" class="dropdown-item" 
+                                                                    data-bs-toggle="modal" th:data-bs-target="${'#addToCollectionModal-' + game.id}">
+                                                                <i class="fas fa-plus me-1"></i> Add to Collection
+                                                            </button>
+                                                        </li>
+                                                        <li sec:authorize="isAuthenticated()">
+                                                            <a th:href="@{/reviews/add(gameId=${game.id})}" class="dropdown-item">
+                                                                <i class="fas fa-star me-1"></i> Write Review
+                                                            </a>
+                                                        </li>
+                                                        <li sec:authorize="hasRole('ADMIN')">
+                                                            <a th:href="@{/games/edit/{id}(id=${game.id})}" class="dropdown-item">
+                                                                <i class="fas fa-edit me-1"></i> Edit Game
+                                                            </a>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Add to Collection Modals -->
+            <div th:each="game : ${games}" th:id="${'addToCollectionModal-' + game.id}" class="modal fade" tabindex="-1" 
+                 th:aria-labelledby="${'addToCollectionModalLabel-' + game.id}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" th:id="${'addToCollectionModalLabel-' + game.id}">
+                                Add <span th:text="${game.title}">Game Title</span> to Collection
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div th:if="${#lists.isEmpty(userCollections)}" class="text-center py-3">
+                                <p class="text-muted">You don't have any collections yet.</p>
+                                <a th:href="@{/users/collections}" class="btn btn-primary">
+                                    <i class="fas fa-plus me-1"></i> Create Collection
+                                </a>
+                            </div>
+                            <div th:unless="${#lists.isEmpty(userCollections)}">
+                                <form th:action="@{/users/collections/add-game}" method="post">
+                                    <input type="hidden" name="gameId" th:value="${game.id}">
+                                    <div class="mb-3">
+                                        <label for="collectionId" class="form-label">Select Collection</label>
+                                        <select class="form-select" id="collectionId" name="collectionId" required>
+                                            <option value="">Choose a collection...</option>
+                                            <option th:each="collection : ${userCollections}" 
+                                                    th:value="${collection.id}" 
+                                                    th:text="${collection.name}">
+                                                Collection Name
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-primary">Add to Collection</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>
